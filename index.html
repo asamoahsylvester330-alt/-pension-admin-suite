@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pension Administration Suite</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --brand:#009b77;
+  --brand-dark:#007a5e;
+  --brand-bg:#e6f5f1;
+  --brand-border:#99d4c3;
+  --bg:#f5f7f9;
+  --surface:#ffffff;
+  --surface2:#f1f3f5;
+  --border:#e2e5e9;
+  --border2:#cdd2d8;
+  --text:#1a1d21;
+  --text2:#4a5058;
+  --text3:#8a9099;
+  --red:#c0392b;--red-bg:#fdf0ee;--red-border:#f0bbb5;
+  --amber:#b8620a;--amber-bg:#fef5e7;--amber-border:#f5d08a;
+  --blue:#1a5fa8;--blue-bg:#eaf1fb;--blue-border:#b0ccee;
+  --radius:10px;--radius-sm:6px;
+  --mono:'Courier New',monospace;
+  --sidebar:220px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+/* ── HEADER ── */
+.app-header{height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.25rem;gap:12px;flex-shrink:0;z-index:10}
+.app-logo{width:32px;height:32px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.app-logo svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app-title{font-size:14px;font-weight:600;color:var(--text)}
+.app-sub{font-size:11px;color:var(--text3);margin-left:2px}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.api-status{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;border:1px solid var(--border2);background:var(--surface2);color:var(--text3)}
+.api-status.ok{background:var(--brand-bg);color:var(--brand);border-color:var(--brand-border)}
+.api-status.err{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
+/* ── LAYOUT ── */
+.app-body{display:flex;flex:1;overflow:hidden}
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sidebar);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.nav-section{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;padding:14px 14px 5px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 14px;font-size:12.5px;color:var(--text2);cursor:pointer;border-left:2px solid transparent;transition:background 0.1s}
+.nav-item:hover{background:var(--bg)}
+.nav-item.active{background:var(--brand-bg);color:var(--brand);border-left-color:var(--brand);font-weight:500}
+.nav-item svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.nav-sub{display:flex;align-items:center;gap:9px;padding:7px 14px 7px 36px;font-size:12px;color:var(--text3);cursor:pointer;border-left:2px solid transparent;transition:background 0.1s}
+.nav-sub:hover{background:var(--bg);color:var(--text2)}
+.nav-sub.active{background:var(--brand-bg);color:var(--brand);border-left-color:var(--brand);font-weight:500}
+.nav-sub svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.nav-divider{height:1px;background:var(--border);margin:6px 0}
+.nav-soon{opacity:0.4;cursor:default!important;pointer-events:none}
+.soon-tag{margin-left:auto;font-size:9.5px;background:var(--surface2);border:1px solid var(--border);color:var(--text3);padding:1px 5px;border-radius:4px}
+.sidebar-footer{margin-top:auto;padding:12px 14px;border-top:1px solid var(--border);font-size:10.5px;color:var(--text3);line-height:1.5}
+/* ── CONTENT ── */
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:44px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;padding:0 1.25rem;gap:10px;flex-shrink:0}
+.topbar-title{font-size:13px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:8px}
+.topbar-title svg{width:15px;height:15px;fill:none;stroke:var(--brand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.breadcrumb{font-size:12px;color:var(--text3)}
+.panel{flex:1;padding:1.25rem;overflow-y:auto;display:none;flex-direction:column;gap:12px}
+.panel.active{display:flex}
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-header{padding:10px 14px;border-bottom:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--text2);letter-spacing:0.03em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.card-header svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ── UPLOAD ZONES ── */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dz{border:1.5px dashed var(--border2);border-radius:var(--radius);padding:1.25rem 1rem;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s;display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--surface)}
+.dz:hover,.dz.over{border-color:var(--brand);background:var(--brand-bg)}
+.dz.loaded{border-style:solid;border-color:var(--brand);background:var(--brand-bg)}
+.dz-icon{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:flex;align-items:center;justify-content:center;margin-bottom:3px}
+.dz.loaded .dz-icon{background:var(--brand)}
+.dz-icon svg{width:18px;height:18px;fill:none;stroke:var(--text2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dz.loaded .dz-icon svg{stroke:#fff}
+.dz-title{font-size:12.5px;font-weight:600;color:var(--text)}
+.dz-sub{font-size:11px;color:var(--text3)}
+.dz-file{font-size:11px;color:var(--brand);font-family:var(--mono);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ── LOG ── */
+.log-box{padding:10px 14px;font-family:var(--mono);font-size:11.5px;line-height:1.9;color:var(--text2);min-height:100px;max-height:160px;overflow-y:auto;background:#fafbfc}
+.log-ok{color:var(--brand)}.log-warn{color:var(--amber)}.log-err{color:var(--red)}
+/* ── PROGRESS ── */
+.pb-wrap{height:3px;background:var(--border)}
+.pb{height:100%;width:0%;background:var(--brand);transition:width 0.3s}
+/* ── METRICS ── */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr)}
+.metric{padding:12px 14px;border-right:1px solid var(--border)}
+.metric:last-child{border-right:none}
+.metric .val{font-size:20px;font-weight:700;color:var(--text)}
+.metric .lbl{font-size:10.5px;color:var(--text3);margin-top:2px;line-height:1.3}
+/* ── BUTTONS ── */
+.actions{display:flex;gap:8px}
+.btn-primary{flex:1;padding:10px 14px;background:var(--brand);color:#fff;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:background 0.15s}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed}
+.btn-primary svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-secondary{flex:1;padding:10px 14px;background:var(--surface);color:var(--text);border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;display:none;align-items:center;justify-content:center;gap:7px}
+.btn-secondary svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn-ghost{padding:10px 12px;background:var(--surface);color:var(--text2);border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.btn-ghost svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ── BANK SINGLE ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group label{font-size:12px;font-weight:500;color:var(--text2)}
+.form-group input{padding:9px 11px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;color:var(--text);background:var(--surface);outline:none;transition:border-color 0.15s}
+.form-group input:focus{border-color:var(--brand)}
+.result-box{border-radius:var(--radius);padding:14px;display:none;flex-direction:column;gap:8px;border:1px solid var(--border)}
+.result-box.matched{background:var(--brand-bg);border-color:var(--brand-border)}
+.result-box.review{background:var(--amber-bg);border-color:var(--amber-border)}
+.result-box.mismatch{background:var(--red-bg);border-color:var(--red-border)}
+.result-title{font-size:13px;font-weight:600}
+.result-row{display:flex;justify-content:space-between;font-size:12.5px}
+.result-row span:first-child{color:var(--text3)}
+.result-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-matched{background:var(--brand-bg);color:var(--brand);border:1px solid var(--brand-border)}
+.badge-review{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.badge-mismatch{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+/* ── INFO BAR ── */
+.info-bar{background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--blue);display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.info-bar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;margin-top:1px}
+input[type=file]{display:none}
+/* ── BULK RESULTS TABLE ── */
+.table-wrap{overflow-x:auto;max-height:250px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--surface2);padding:8px 12px;text-align:left;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border);position:sticky;top:0}
+td{padding:7px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+tr:last-child td{border-bottom:none}
+.tag{display:inline-flex;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.tag-matched{background:var(--brand-bg);color:var(--brand)}
+.tag-review{background:var(--amber-bg);color:var(--amber)}
+.tag-mismatch{background:var(--red-bg);color:var(--red)}
+@media(max-width:700px){
+  .sidebar{display:none}
+  .upload-grid,.form-grid,.metrics{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  </div>
+  <div>
+    <div class="app-title">Pension Administration Suite</div>
+  </div>
+  <div class="header-right">
+    <span class="api-status" id="api-status">Checking API…</span>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-section">Modules</div>
+
+    <div class="nav-item active" id="nav-report" onclick="showPanel('report')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      Report Cleaner
+    </div>
+
+    <div class="nav-item" id="nav-bank" onclick="toggleBank()">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 2 7 22 7"/></svg>
+      Bank Verification
+    </div>
+    <div id="bank-subnav" style="display:none">
+      <div class="nav-sub active" id="nav-single" onclick="showPanel('single')">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Single Search
+      </div>
+      <div class="nav-sub" id="nav-bulk" onclick="showPanel('bulk')">
+        <svg viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        Bulk Verification
+      </div>
+    </div>
+
+    <div class="nav-divider"></div>
+    <div class="nav-section">Coming Soon</div>
+    <div class="nav-item nav-soon">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Analytics <span class="soon-tag">Soon</span>
+    </div>
+    <div class="nav-item nav-soon">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Member Lookup <span class="soon-tag">Soon</span>
+    </div>
+    <div class="nav-item nav-soon">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Audit Reports <span class="soon-tag">Soon</span>
+    </div>
+
+    <div class="sidebar-footer">All processing is local. No data leaves your computer except for bank verification calls.</div>
+  </nav>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Report Cleaner
+      </div>
+      <span class="breadcrumb" id="topbar-sub"></span>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- PANEL 1 — REPORT CLEANER                               -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div class="panel active" id="panel-report">
+      <div class="upload-grid">
+        <div class="dz" id="dz-main" onclick="document.getElementById('fi-main').click()" ondragover="dzEv(event,'main','over')" ondragleave="dzEv(event,'main','leave')" ondrop="dzEv(event,'main','drop')">
+          <div class="dz-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg></div>
+          <div class="dz-title">Main pension report</div>
+          <div class="dz-sub" id="dz-main-sub">Drop or click · .xlsx</div>
+        </div>
+        <div class="dz" id="dz-bio" onclick="document.getElementById('fi-bio').click()" ondragover="dzEv(event,'bio','over')" ondragleave="dzEv(event,'bio','leave')" ondrop="dzEv(event,'bio','drop')">
+          <div class="dz-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+          <div class="dz-title">Bio data file</div>
+          <div class="dz-sub" id="dz-bio-sub">Drop or click · .xlsx</div>
+        </div>
+      </div>
+      <input type="file" id="fi-main" accept=".xlsx" onchange="onReportFile('main',this.files[0])">
+      <input type="file" id="fi-bio" accept=".xlsx" onchange="onReportFile('bio',this.files[0])">
+
+      <div class="card">
+        <div class="card-header"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Processing log</div>
+        <div class="pb-wrap"><div class="pb" id="r-pb"></div></div>
+        <div class="log-box" id="r-log"><span style="color:#8a9099">Upload both files and click Process to begin…</span></div>
+        <div id="r-metrics" style="display:none;border-top:1px solid var(--border)">
+          <div class="metrics">
+            <div class="metric"><div class="val" id="r-orig">—</div><div class="lbl">Original rows</div></div>
+            <div class="metric"><div class="val" id="r-matched">—</div><div class="lbl">Names matched</div></div>
+            <div class="metric"><div class="val" id="r-removed">—</div><div class="lbl">Rows removed</div></div>
+            <div class="metric"><div class="val" id="r-final">—</div><div class="lbl">Final rows</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="r-btn-process" disabled onclick="runReportProcess()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+          Process files
+        </button>
+        <button class="btn-secondary" id="r-btn-download" onclick="downloadReport()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download clean report
+        </button>
+        <button class="btn-ghost" onclick="resetReport()"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- PANEL 2 — SINGLE BANK SEARCH                           -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div class="panel" id="panel-single">
+      <div class="info-bar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Enter an account number and expected name. The system will resolve the account via Paystack and compare the names.
+      </div>
+      <div class="card">
+        <div class="card-header"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Account details</div>
+        <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Account Number</label>
+              <input type="text" id="s-accno" placeholder="e.g. 0123456789" maxlength="20">
+            </div>
+            <div class="form-group">
+              <label>Bank Code</label>
+              <input type="text" id="s-bankcode" placeholder="e.g. 058">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Expected Account Name</label>
+            <input type="text" id="s-name" placeholder="e.g. John Kwame Mensah">
+          </div>
+          <div class="actions">
+            <button class="btn-primary" id="s-btn" onclick="verifySingle()">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Verify Account
+            </button>
+            <button class="btn-ghost" onclick="resetSingle()"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></button>
+          </div>
+          <div class="result-box" id="s-result"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!-- PANEL 3 — BULK BANK VERIFICATION                       -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div class="panel" id="panel-bulk">
+      <div class="info-bar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Upload an Excel file with columns: <strong>Account_Number</strong> and <strong>Expected_Name</strong>. The system will verify each row and return a results file.
+      </div>
+      <div class="dz" id="dz-bulk" onclick="document.getElementById('fi-bulk').click()" ondragover="dzEv(event,'bulk','over')" ondragleave="dzEv(event,'bulk','leave')" ondrop="dzEv(event,'bulk','drop')" style="padding:2rem">
+        <div class="dz-icon"><svg viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div>
+        <div class="dz-title">Bank accounts file</div>
+        <div class="dz-sub" id="dz-bulk-sub">Drop here or click to browse · .xlsx</div>
+      </div>
+      <input type="file" id="fi-bulk" accept=".xlsx" onchange="onBulkFile(this.files[0])">
+
+      <div class="card" id="bulk-log-card" style="display:none">
+        <div class="card-header"><svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Verification log</div>
+        <div class="pb-wrap"><div class="pb" id="b-pb"></div></div>
+        <div class="log-box" id="b-log"></div>
+        <div id="b-metrics" style="display:none;border-top:1px solid var(--border)">
+          <div class="metrics">
+            <div class="metric"><div class="val" id="b-total">—</div><div class="lbl">Total accounts</div></div>
+            <div class="metric"><div class="val" id="b-matched">—</div><div class="lbl">Matched</div></div>
+            <div class="metric"><div class="val" id="b-review">—</div><div class="lbl">Review</div></div>
+            <div class="metric"><div class="val" id="b-mismatch">—</div><div class="lbl">Mismatch</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="b-btn-process" disabled onclick="runBulk()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+          Verify all accounts
+        </button>
+        <button class="btn-secondary" id="b-btn-download" onclick="downloadBulk()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download results
+        </button>
+        <button class="btn-ghost" onclick="resetBulk()"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const API = 'https://pension-ap.onrender.com';
+
+// ─── API STATUS CHECK ─────────────────────────────────────────────────────────
+async function checkAPI(){
+  try{
+    const r = await fetch(API+'/ping', {method:'GET'});
+    const el = document.getElementById('api-status');
+    if(r.ok){ el.textContent='API Online'; el.className='api-status ok'; }
+    else{ el.textContent='API Error'; el.className='api-status err'; }
+  }catch(e){
+    const el = document.getElementById('api-status');
+    el.textContent='API Offline'; el.className='api-status err';
+  }
+}
+checkAPI();
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+let bankOpen = false;
+
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.nav-sub').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+
+  const titles = {
+    report: {icon:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',text:'Report Cleaner',sub:''},
+    single: {icon:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',text:'Bank Verification',sub:'Single Search'},
+    bulk:   {icon:'<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>',text:'Bank Verification',sub:'Bulk Verification'},
+  };
+  const t = titles[name];
+  document.getElementById('topbar-title').innerHTML = `<svg viewBox="0 0 24 24">${t.icon}</svg>${t.text}`;
+  document.getElementById('topbar-sub').textContent = t.sub ? '/ '+t.sub : '';
+
+  if(name==='report'){ document.getElementById('nav-report').classList.add('active'); }
+  if(name==='single'||name==='bulk'){
+    document.getElementById('nav-bank').classList.add('active');
+    document.getElementById('nav-'+name).classList.add('active');
+  }
+}
+
+function toggleBank(){
+  bankOpen = !bankOpen;
+  document.getElementById('bank-subnav').style.display = bankOpen ? 'block' : 'none';
+  if(bankOpen) showPanel('single');
+  else showPanel('report');
+}
+
+// ─── DRAG & DROP ──────────────────────────────────────────────────────────────
+function dzEv(e,which,action){
+  e.preventDefault();
+  const el = document.getElementById('dz-'+which);
+  if(action==='over') el.classList.add('over');
+  else if(action==='leave') el.classList.remove('over');
+  else{ el.classList.remove('over'); 
+    if(which==='bulk') onBulkFile(e.dataTransfer.files[0]);
+    else onReportFile(which,e.dataTransfer.files[0]);
+  }
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function parseAnyDate(v){
+  if(!v||String(v).trim()==='') return null;
+  const num=Number(v);
+  if(!isNaN(num)&&num>1000&&num<100000){
+    const epoch=new Date(1899,11,30);
+    const d=new Date(epoch.getTime()+num*86400000);
+    return isNaN(d.getTime())?null:d;
+  }
+  const d=new Date(v);
+  return isNaN(d.getTime())?null:d;
+}
+function fmtDate(d){
+  const mm=String(d.getMonth()+1).padStart(2,'0');
+  const dd=String(d.getDate()).padStart(2,'0');
+  return `${mm}/${dd}/${d.getFullYear()}`;
+}
+function sheetToObjects(wb,i){
+  const ws=wb.Sheets[wb.SheetNames[i]];
+  return XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// REPORT CLEANER
+// ══════════════════════════════════════════════════════════════════════════════
+let mainWB=null,bioWB=null,reportResult=null,mainName='';
+
+function onReportFile(which,f){
+  if(!f||!f.name.match(/\.xlsx$/i)){rLog('Please upload a .xlsx file','err');return;}
+  const r=new FileReader();
+  r.onload=e=>{
+    const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+    const el=document.getElementById('dz-'+which);
+    const sub=document.getElementById('dz-'+which+'-sub');
+    el.classList.add('loaded');
+    sub.className='dz-file';
+    sub.textContent=f.name;
+    if(which==='main'){mainWB=wb;mainName=f.name;}
+    else bioWB=wb;
+    document.getElementById('r-btn-process').disabled=!(mainWB&&bioWB);
+  };
+  r.readAsArrayBuffer(f);
+}
+
+function rLog(msg,cls=''){
+  const b=document.getElementById('r-log');
+  if(b.querySelector('span[style]')) b.innerHTML='';
+  const d=document.createElement('div');
+  d.className=cls?'log-'+cls:'';
+  d.textContent='› '+msg;
+  b.appendChild(d);
+  b.scrollTop=b.scrollHeight;
+}
+function rPb(p){document.getElementById('r-pb').style.width=p+'%';}
+
+function runReportProcess(){
+  if(!mainWB||!bioWB) return;
+  const btn=document.getElementById('r-btn-process');
+  btn.disabled=true;
+  reportResult=null;
+  document.getElementById('r-btn-download').style.display='none';
+  document.getElementById('r-metrics').style.display='none';
+  document.getElementById('r-log').innerHTML='';
+  rPb(0);
+
+  const BAD_WORDS=['UNKNOWN','DUMMY','SUSPENSE','OVERPAYMENT','UNDERPAYMENT','MEMBER'];
+  const ghanaCardRegex=/^[A-Z0-9]{3}-[A-Z0-9]{9}-[A-Z0-9]{1}$/i;
+
+  rLog('Reading main report…');
+  let rows=sheetToObjects(mainWB,0).map(r=>{const c={};for(const k of Object.keys(r))c[k.trim()]=r[k];return c;});
+  const originalRows=rows.length;
+  rLog(`Loaded ${originalRows.toLocaleString()} rows`);
+  rPb(10);
+
+  rLog('Reading bio data…');
+  let bioRows=sheetToObjects(bioWB,0).map(r=>{const c={};for(const k of Object.keys(r))c[k.trim()]=r[k];return c;});
+  const bioMap={};
+  for(const r of bioRows){const k=String(r['MEMBER NO']||'').trim();if(k)bioMap[k]=String(r['FULL NAME']||'').trim();}
+  rPb(20);
+
+  rLog('Matching names…');
+  let matched=0,unmatched=0;
+  for(const row of rows){
+    const empNo=String(row['Employee_Number']||'').trim();
+    const full=bioMap[empNo]||'';
+    if(full){
+      const p=full.split(/\s+/);
+      row['First_Name']=p[0]||'';row['Last_Name']=p[1]||'';row['Other_Name']=p.slice(2).join(' ')||'';
+      matched++;
+    }else{row['First_Name']='';row['Last_Name']='';row['Other_Name']='';unmatched++;}
+  }
+  if(unmatched===0) rLog(`All ${matched.toLocaleString()} names matched`,'ok');
+  else rLog(`Matched ${matched.toLocaleString()} — ${unmatched.toLocaleString()} not found`,'warn');
+  rPb(30);
+
+  rLog('Filtering invalid rows…');
+  const bf=rows.length;
+  rows=rows.filter(r=>!BAD_WORDS.some(w=>Object.values(r).join(' ').toUpperCase().includes(w)));
+  rLog(`Removed ${(bf-rows.length).toLocaleString()} keyword rows`);
+  rPb(40);
+
+  const CC='Accumulated contributions at the end of current month';
+  const BC='Accrued Benefits at the end of current month';
+  const bb=rows.length;
+  rows=rows.filter(r=>{
+    const a=parseFloat(String(r[CC]).replace(/,/g,''));
+    const b=parseFloat(String(r[BC]).replace(/,/g,''));
+    return !isNaN(a)&&!isNaN(b)&&a>0&&b>0;
+  });
+  rLog(`Removed ${(bb-rows.length).toLocaleString()} invalid benefit rows`);
+  rPb(50);
+
+  rLog('Validating Ghana Card numbers…');
+  let ghanaFixed=0;
+  for(const r of rows){
+    const v=String(r['Ghana_Card_Number']||'').trim();
+    if(!v||v==='0'||v.toLowerCase()==='undefined'||!ghanaCardRegex.test(v)){r['Ghana_Card_Number']='00';ghanaFixed++;}
+  }
+  rLog(`Fixed ${ghanaFixed.toLocaleString()} Ghana Card numbers`);
+  rPb(60);
+
+  rLog('Applying DOB rules…');
+  const now=new Date();let dobFixed=0;
+  for(const r of rows){
+    const dob=parseAnyDate(r['Date_Of_Birth']);
+    let invalid=false;
+    if(!dob){invalid=true;}
+    else{const age=(now-dob)/(365.25*24*60*60*1000);if(age>55||age<18)invalid=true;}
+    if(invalid){r['Date_Of_Birth']='01/01/1998';dobFixed++;}
+    else r['Date_Of_Birth']=fmtDate(dob);
+  }
+  rLog(`Fixed ${dobFixed.toLocaleString()} DOB values`);
+  rPb(72);
+
+  rLog('Applying contribution dates…');
+  const today=new Date();
+  const lpd=new Date(today.getFullYear(),today.getMonth(),0);
+  const lbo=new Date(lpd);lbo.setDate(lpd.getDate()-1);
+  const fallback=fmtDate(lbo);
+  for(const col of ['Contributions_Allocation_Date','Contributions_Receipt_Date','Contrib Period','Original_Date_Earned']){
+    for(const r of rows){const d=parseAnyDate(r[col]);r[col]=d?fmtDate(d):fallback;}
+  }
+  rLog(`Dates filled → ${fallback}`,'ok');
+  rPb(85);
+
+  rLog('Generating output…');
+  const outWB=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(outWB,XLSX.utils.json_to_sheet(rows),'Clean_Report');
+  XLSX.utils.book_append_sheet(outWB,XLSX.utils.aoa_to_sheet([
+    ['Metric','Count'],
+    ['Original Rows',originalRows],
+    ['Matched Names',matched],['Unmatched Names',unmatched],
+    ['Removed — Keywords',bf-bb],['Removed — Benefits',bb-rows.length],
+    ['Fixed — DOB',dobFixed],['Fixed — Ghana Card',ghanaFixed],
+    ['Final Rows',rows.length]
+  ]),'Audit_Report');
+  reportResult=XLSX.write(outWB,{bookType:'xlsx',type:'array'});
+  rPb(100);
+  rLog(`Done — ${rows.length.toLocaleString()} rows ready`,'ok');
+
+  document.getElementById('r-orig').textContent=originalRows.toLocaleString();
+  document.getElementById('r-matched').textContent=matched.toLocaleString();
+  document.getElementById('r-removed').textContent=(originalRows-rows.length).toLocaleString();
+  document.getElementById('r-final').textContent=rows.length.toLocaleString();
+  document.getElementById('r-metrics').style.display='block';
+  document.getElementById('r-btn-download').style.display='flex';
+  btn.style.display='none';
+}
+
+function downloadReport(){
+  if(!reportResult) return;
+  const blob=new Blob([new Uint8Array(reportResult)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const now=new Date();
+  const stamp=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+  a.download=mainName.replace(/\.xlsx$/i,'')+'_cleaned_'+stamp+'.xlsx';
+  a.click();URL.revokeObjectURL(a.href);
+  rLog('Downloaded ✓','ok');
+}
+
+function resetReport(){
+  mainWB=null;bioWB=null;reportResult=null;mainName='';
+  ['main','bio'].forEach(w=>{
+    const el=document.getElementById('dz-'+w);
+    el.classList.remove('loaded','over');
+    document.getElementById('dz-'+w+'-sub').className='dz-sub';
+    document.getElementById('dz-'+w+'-sub').textContent='Drop or click · .xlsx';
+    document.getElementById('fi-'+w).value='';
+  });
+  document.getElementById('r-log').innerHTML='<span style="color:#8a9099">Upload both files and click Process to begin…</span>';
+  document.getElementById('r-metrics').style.display='none';
+  document.getElementById('r-btn-download').style.display='none';
+  document.getElementById('r-btn-process').style.display='flex';
+  document.getElementById('r-btn-process').disabled=true;
+  document.getElementById('r-pb').style.width='0%';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SINGLE BANK VERIFICATION
+// ══════════════════════════════════════════════════════════════════════════════
+async function verifySingle(){
+  const accno=document.getElementById('s-accno').value.trim();
+  const bankcode=document.getElementById('s-bankcode').value.trim();
+  const name=document.getElementById('s-name').value.trim();
+  const result=document.getElementById('s-result');
+  const btn=document.getElementById('s-btn');
+
+  if(!accno||!bankcode){result.style.display='flex';result.className='result-box';result.innerHTML='<span style="color:var(--red)">Please enter account number and bank code.</span>';return;}
+
+  btn.disabled=true;
+  btn.innerHTML='<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-9-9"/></svg> Verifying…';
+  result.style.display='none';
+
+  try{
+    const res=await fetch(`${API}/resolve?account_number=${encodeURIComponent(accno)}&bank_code=${encodeURIComponent(bankcode)}`);
+    const data=await res.json();
+
+    let cls='mismatch',badgeCls='badge-mismatch',badgeText='Mismatch';
+    if(data.match_status==='matched'){cls='matched';badgeCls='badge-matched';badgeText='Matched';}
+    else if(data.match_status==='review'){cls='review';badgeCls='badge-review';badgeText='Review';}
+
+    result.style.display='flex';
+    result.className='result-box '+cls;
+    result.innerHTML=`
+      <div class="result-title">Verification Result</div>
+      <div class="result-row"><span>Resolved Name</span><span><strong>${data.resolved_name||'—'}</strong></span></div>
+      <div class="result-row"><span>Expected Name</span><span>${name||'—'}</span></div>
+      <div class="result-row"><span>Similarity Score</span><span>${data.similarity_score||0}%</span></div>
+      <div><span class="result-badge ${badgeCls}">${badgeText}</span></div>
+    `;
+  }catch(e){
+    result.style.display='flex';result.className='result-box mismatch';
+    result.innerHTML='<span>Verification failed — check API connection.</span>';
+  }
+
+  btn.disabled=false;
+  btn.innerHTML='<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Verify Account';
+}
+
+function resetSingle(){
+  document.getElementById('s-accno').value='';
+  document.getElementById('s-bankcode').value='';
+  document.getElementById('s-name').value='';
+  document.getElementById('s-result').style.display='none';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BULK BANK VERIFICATION
+// ══════════════════════════════════════════════════════════════════════════════
+let bulkFile=null,bulkResult=null,bulkName='';
+
+function onBulkFile(f){
+  if(!f||!f.name.match(/\.xlsx$/i)){bLog('Please upload a .xlsx file','err');return;}
+  bulkFile=f;bulkName=f.name;
+  const el=document.getElementById('dz-bulk');
+  const sub=document.getElementById('dz-bulk-sub');
+  el.classList.add('loaded');sub.className='dz-file';sub.textContent=f.name;
+  document.getElementById('b-btn-process').disabled=false;
+  document.getElementById('bulk-log-card').style.display='block';
+  bLog('File loaded — click Verify to begin','ok');
+}
+
+function bLog(msg,cls=''){
+  const b=document.getElementById('b-log');
+  const d=document.createElement('div');
+  d.className=cls?'log-'+cls:'';
+  d.textContent='› '+msg;
+  b.appendChild(d);b.scrollTop=b.scrollHeight;
+}
+function bPb(p){document.getElementById('b-pb').style.width=p+'%';}
+
+async function runBulk(){
+  if(!bulkFile) return;
+  const btn=document.getElementById('b-btn-process');
+  btn.disabled=true;
+  bulkResult=null;
+  document.getElementById('b-btn-download').style.display='none';
+  document.getElementById('b-metrics').style.display='none';
+  document.getElementById('b-log').innerHTML='';
+  bPb(0);
+
+  bLog('Uploading file to API…');
+  const formData=new FormData();
+  formData.append('file',bulkFile);
+  formData.append('mode','extract');
+
+  try{
+    bPb(20);
+    const res=await fetch(`${API}/upload`,{method:'POST',body:formData});
+    if(!res.ok){const err=await res.json();bLog('API error: '+(err.detail||res.statusText),'err');btn.disabled=false;return;}
+    bPb(70);
+    bLog('Processing complete — reading results…');
+    const blob=await res.blob();
+    const arrayBuf=await blob.arrayBuffer();
+    const wb=XLSX.read(new Uint8Array(arrayBuf),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+
+    let matched=0,review=0,mismatch=0;
+    for(const r of rows){
+      const s=String(r['match_status']||r['Match_Status']||'').toLowerCase();
+      if(s==='matched')matched++;
+      else if(s==='review')review++;
+      else mismatch++;
+    }
+
+    bulkResult=arrayBuf;
+    bPb(100);
+    bLog(`Done — ${rows.length} accounts verified`,'ok');
+
+    document.getElementById('b-total').textContent=rows.length.toLocaleString();
+    document.getElementById('b-matched').textContent=matched.toLocaleString();
+    document.getElementById('b-review').textContent=review.toLocaleString();
+    document.getElementById('b-mismatch').textContent=mismatch.toLocaleString();
+    document.getElementById('b-metrics').style.display='block';
+    document.getElementById('b-btn-download').style.display='flex';
+    btn.style.display='none';
+
+  }catch(e){
+    bLog('Error: '+e.message,'err');
+    btn.disabled=false;bPb(0);
+  }
+}
+
+function downloadBulk(){
+  if(!bulkResult) return;
+  const blob=new Blob([new Uint8Array(bulkResult)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const now=new Date();
+  const stamp=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
+  a.download=bulkName.replace(/\.xlsx$/i,'')+'_verified_'+stamp+'.xlsx';
+  a.click();URL.revokeObjectURL(a.href);
+  bLog('Downloaded ✓','ok');
+}
+
+function resetBulk(){
+  bulkFile=null;bulkResult=null;bulkName='';
+  const el=document.getElementById('dz-bulk');
+  el.classList.remove('loaded','over');
+  document.getElementById('dz-bulk-sub').className='dz-sub';
+  document.getElementById('dz-bulk-sub').textContent='Drop here or click to browse · .xlsx';
+  document.getElementById('fi-bulk').value='';
+  document.getElementById('b-log').innerHTML='';
+  document.getElementById('b-metrics').style.display='none';
+  document.getElementById('b-btn-download').style.display='none';
+  document.getElementById('b-btn-process').style.display='flex';
+  document.getElementById('b-btn-process').disabled=true;
+  document.getElementById('b-pb').style.width='0%';
+  document.getElementById('bulk-log-card').style.display='none';
+}
+
+// spin animation
+const style=document.createElement('style');
+style.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(style);
+</script>
+</body>
+</html>
