@@ -521,8 +521,21 @@ function runReportProcess(){
       matched++;
     }else{row['First_Name']='';row['Last_Name']='';row['Other_Name']='';unmatched++;}
   }
+  // Fallback: fill empty bio data names from original report columns
+  for(const row of rows){
+    if(!row['First_Name'] || row['First_Name'].trim()===''){
+      row['First_Name'] = String(row['First Name'] || row['First_Name'] || '').trim();
+    }
+    if(!row['Last_Name'] || row['Last_Name'].trim()===''){
+      row['Last_Name'] = String(row['Surname'] || row['Last_Name'] || '').trim();
+    }
+    if(!row['Other_Name'] || row['Other_Name'].trim()===''){
+      row['Other_Name'] = String(row['Other Names'] || row['Other_Name'] || '').trim();
+    }
+  }
+
   if(unmatched===0) rLog(`All ${matched.toLocaleString()} names matched`,'ok');
-  else rLog(`Matched ${matched.toLocaleString()} — ${unmatched.toLocaleString()} not found`,'warn');
+  else rLog(`Matched ${matched.toLocaleString()} — ${unmatched.toLocaleString()} unmatched, filled from original columns`,'warn');
   rPb(30);
 
   rLog('Filtering invalid rows…');
