@@ -257,29 +257,60 @@ tr:last-child td{border-bottom:none}
     <div class="panel" id="panel-single">
       <div class="info-bar">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        Enter an account number and expected name. The system will resolve the account via Paystack and compare the names.
+        Select a bank or mobile money provider and enter an account number. The system will resolve and display the account name via Paystack.
       </div>
       <div class="card">
         <div class="card-header"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Account details</div>
         <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
           <div class="form-grid">
             <div class="form-group">
-              <label>Account Number</label>
-              <input type="text" id="s-accno" placeholder="e.g. 0123456789" maxlength="20">
+              <label>Bank / Mobile Money</label>
+              <select id="s-bank" style="padding:9px 11px;border:1px solid var(--border2);border-radius:var(--radius-sm);font-size:13px;color:var(--text);background:var(--surface);outline:none;width:100%">
+                <option value="">— Select bank or telco —</option>
+                <optgroup label="Mobile Money">
+                  <option value="MTN">MTN MoMo</option>
+                  <option value="VOD">Telecel Cash (Vodafone)</option>
+                  <option value="ATL">AirtelTigo Money</option>
+                </optgroup>
+                <optgroup label="Commercial Banks">
+                  <option value="010100">Bank of Ghana</option>
+                  <option value="020100">Standard Chartered Bank</option>
+                  <option value="030100">Absa Bank Ghana</option>
+                  <option value="040100">GCB Bank</option>
+                  <option value="050100">National Investment Bank</option>
+                  <option value="060100">United Bank for Africa</option>
+                  <option value="070100">Apex Bank</option>
+                  <option value="080100">Agricultural Development Bank</option>
+                  <option value="090100">Societe Generale Ghana</option>
+                  <option value="100100">Universal Merchant Bank</option>
+                  <option value="110100">Republic HFC Bank</option>
+                  <option value="120100">Zenith Bank</option>
+                  <option value="130100">Ecobank Ghana</option>
+                  <option value="140100">CAL Bank</option>
+                  <option value="170100">First Atlantic Bank</option>
+                  <option value="180100">Prudential Bank</option>
+                  <option value="190100">Stanbic Bank Ghana</option>
+                  <option value="200100">First Bank Nigeria (Ghana)</option>
+                  <option value="210100">Bank of Africa</option>
+                  <option value="230100">Guaranty Trust Bank</option>
+                  <option value="240100">Fidelity Bank Ghana</option>
+                  <option value="280100">Access Bank Ghana</option>
+                  <option value="330100">First National Bank</option>
+                  <option value="340100">Consolidated Bank Ghana</option>
+                  <option value="360100">OmniBSIC Bank</option>
+                  <option value="390100">GHL Bank</option>
+                </optgroup>
+              </select>
             </div>
             <div class="form-group">
-              <label>Bank Code</label>
-              <input type="text" id="s-bankcode" placeholder="e.g. 058">
+              <label>Account Number</label>
+              <input type="text" id="s-accno" placeholder="e.g. 0241234567" maxlength="20">
             </div>
-          </div>
-          <div class="form-group">
-            <label>Expected Account Name</label>
-            <input type="text" id="s-name" placeholder="e.g. John Kwame Mensah">
           </div>
           <div class="actions">
             <button class="btn-primary" id="s-btn" onclick="verifySingle()">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              Verify Account
+              Resolve Account
             </button>
             <button class="btn-ghost" onclick="resetSingle()"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></button>
           </div>
@@ -325,6 +356,10 @@ tr:last-child td{border-bottom:none}
         <button class="btn-secondary" id="b-btn-download" onclick="downloadBulk()">
           <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Download results
+        </button>
+        <button class="btn-ghost" onclick="downloadTemplate()" title="Download template">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="15" x2="12" y2="11"/><polyline points="9 12 12 15 15 12"/></svg>
+          Template
         </button>
         <button class="btn-ghost" onclick="resetBulk()"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg></button>
       </div>
@@ -597,47 +632,49 @@ function resetReport(){
 // ══════════════════════════════════════════════════════════════════════════════
 async function verifySingle(){
   const accno=document.getElementById('s-accno').value.trim();
-  const bankcode=document.getElementById('s-bankcode').value.trim();
-  const name=document.getElementById('s-name').value.trim();
+  const bankSel=document.getElementById('s-bank');
+  const bankcode=bankSel.value;
   const result=document.getElementById('s-result');
   const btn=document.getElementById('s-btn');
 
-  if(!accno||!bankcode){result.style.display='flex';result.className='result-box';result.innerHTML='<span style="color:var(--red)">Please enter account number and bank code.</span>';return;}
+  if(!accno||!bankcode){
+    result.style.display='flex';result.className='result-box';
+    result.innerHTML='<span style="color:var(--red)">Please select a bank and enter an account number.</span>';
+    return;
+  }
 
   btn.disabled=true;
-  btn.innerHTML='<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-9-9"/></svg> Verifying…';
+  btn.innerHTML='<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-9-9"/></svg> Resolving…';
   result.style.display='none';
 
   try{
     const res=await fetch(`${API}/resolve?account_number=${encodeURIComponent(accno)}&bank_code=${encodeURIComponent(bankcode)}`);
     const data=await res.json();
 
-    let cls='mismatch',badgeCls='badge-mismatch',badgeText='Mismatch';
-    if(data.match_status==='matched'){cls='matched';badgeCls='badge-matched';badgeText='Matched';}
-    else if(data.match_status==='review'){cls='review';badgeCls='badge-review';badgeText='Review';}
+    const resolvedName=data.resolved_name||data.account_name||'—';
+    const bankName=bankSel.options[bankSel.selectedIndex].text;
 
     result.style.display='flex';
-    result.className='result-box '+cls;
+    result.className='result-box matched';
     result.innerHTML=`
-      <div class="result-title">Verification Result</div>
-      <div class="result-row"><span>Resolved Name</span><span><strong>${data.resolved_name||'—'}</strong></span></div>
-      <div class="result-row"><span>Expected Name</span><span>${name||'—'}</span></div>
-      <div class="result-row"><span>Similarity Score</span><span>${data.similarity_score||0}%</span></div>
-      <div><span class="result-badge ${badgeCls}">${badgeText}</span></div>
+      <div class="result-title">Account Resolved</div>
+      <div class="result-row"><span>Account Name</span><span><strong>${resolvedName}</strong></span></div>
+      <div class="result-row"><span>Account Number</span><span>${accno}</span></div>
+      <div class="result-row"><span>Bank / Provider</span><span>${bankName}</span></div>
+      <div><span class="result-badge badge-matched">✓ Resolved</span></div>
     `;
   }catch(e){
     result.style.display='flex';result.className='result-box mismatch';
-    result.innerHTML='<span>Verification failed — check API connection.</span>';
+    result.innerHTML='<span>Could not resolve account — check API connection or account details.</span>';
   }
 
   btn.disabled=false;
-  btn.innerHTML='<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Verify Account';
+  btn.innerHTML='<svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Resolve Account';
 }
 
 function resetSingle(){
   document.getElementById('s-accno').value='';
-  document.getElementById('s-bankcode').value='';
-  document.getElementById('s-name').value='';
+  document.getElementById('s-bank').value='';
   document.getElementById('s-result').style.display='none';
 }
 
@@ -743,6 +780,27 @@ function resetBulk(){
   document.getElementById('b-btn-process').disabled=true;
   document.getElementById('b-pb').style.width='0%';
   document.getElementById('bulk-log-card').style.display='none';
+}
+
+// ─── DOWNLOAD TEMPLATE ───────────────────────────────────────────────────────
+function downloadTemplate(){
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Account_Number', 'Expected_Name', 'Bank_Name', 'Bank_Code'],
+    ['0241234567', 'John Kwame Mensah', 'MTN MoMo', 'MTN'],
+    ['1234567890', 'Ama Serwaa Boateng', 'GCB Bank', '040100'],
+    ['9876543210', 'Kweku Asante', 'Fidelity Bank Ghana', '240100'],
+  ]);
+  // Set column widths
+  ws['!cols'] = [{wch:20},{wch:30},{wch:25},{wch:15}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Bank_Verification');
+  const bytes = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const blob = new Blob([new Uint8Array(bytes)], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bank_verification_template.xlsx';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 // spin animation
