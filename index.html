@@ -590,7 +590,60 @@ function runReportProcess(){
 
   rLog('Generating output…');
   const outWB=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(outWB,XLSX.utils.json_to_sheet(rows),'Clean_Report');
+  const ws = XLSX.utils.json_to_sheet(rows);
+
+// Find column positions
+const headers = Object.keys(rows[0] || {});
+
+const dateColumns = [
+    "Date_Of_Birth",
+    "Contributions_Allocation_Date",
+    "Contributions_Receipt_Date",
+    "Contrib Period",
+    "Original_Date_Earned"
+];
+
+const amountKeywords = [
+    "Amount",
+    "Balance",
+    "Contribution",
+    "Benefit",
+    "Salary",
+    "Value",
+    "Premium",
+    "Accrued",
+    "Accumulated"
+];
+
+headers.forEach((header, colIndex) => {
+
+    const colLetter = XLSX.utils.encode_col(colIndex);
+
+    for (let row = 2;; row++) {
+
+        const cellRef = colLetter + row;
+
+        if (!ws[cellRef]) break;
+
+        // Format dates
+        if (dateColumns.includes(header)) {
+            ws[cellRef].z = "mm/dd/yyyy";
+        }
+
+        // Format amounts
+        if (amountKeywords.some(k =>
+            header.toLowerCase().includes(k.toLowerCase())
+        )) {
+            if (!isNaN(Number(ws[cellRef].v))) {
+                ws[cellRef].v = Number(ws[cellRef].v);
+                ws[cellRef].t = "n";
+                ws[cellRef].z = "#,##0.00";
+            }
+        }
+    }
+});
+
+XLSX.utils.book_append_sheet(outWB, ws, "Clean_Report");
   XLSX.utils.book_append_sheet(outWB,XLSX.utils.aoa_to_sheet([
     ['Metric','Count'],
     ['Original Rows',originalRows],
